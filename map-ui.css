@@ -123,3 +123,111 @@ dialog.streetDialog{width:min(96vw,1510px);height:93vh;height:93dvh;max-width:no
 .providerDemo>.providerBack{bottom:auto;top:12px;right:12px}
 .providerWaiting{top:50%;bottom:auto;left:50%;right:auto;transform:translate(-50%,-50%);width:max-content;gap:10px}
 @media(max-width:750px),(max-height:520px){#providerPreview{right:10px;bottom:10px;font-size:13px;padding:0 10px}}
+.streetArea #streets{z-index:0}
+.streetArea .stamps{z-index:2;pointer-events:none}
+.streetArea .selection{z-index:3}
+.streetArea .boardLink,.streetArea .aerialLink,.streetArea .modeSwitch,.streetArea .stampCount,.streetArea .streetZoom,.streetArea #providerPreview{z-index:4}
+.streetArea #mapNotice,.streetArea .sheetTip,.streetArea .pickPanel{z-index:5}
+.streetArea .aerialLink{top:17px;left:17px}
+.streetArea .aerialLink[aria-pressed=true]{background:#203854;border-color:#f5cb8099}
+.streetArea .modeSwitch button{white-space:nowrap}
+.streetArea .stampCount{top:74px;right:17px;left:auto;color:#fff}
+.streetArea .pickPanel,.streetArea .sheetTip{color:#fff}
+.streetArea .sheetTip{max-width:calc(100% - 175px)}
+.streetArea .sheetWrap,.streetArea .stamps{-webkit-touch-callout:none}
+.streetArea #streets{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.streetArea:has(.pickPanel:not([hidden])) .streetZoom,
+.streetArea:has(.pickPanel:not([hidden])) .boardLink,
+.streetArea:has(.pickPanel:not([hidden])) .aerialLink,
+.streetArea:has(.pickPanel:not([hidden])) .modeSwitch,
+.streetArea:has(.pickPanel:not([hidden])) .stampCount,
+.streetArea:has(.pickPanel:not([hidden])) #providerPreview{visibility:hidden}
+@media(max-width:750px),(max-height:520px){
+ .streetArea .aerialLink{top:12px;left:10px}
+ .streetArea .modeSwitch{right:10px;top:12px;gap:2px;padding:3px}
+ .streetArea .modeSwitch button{font-size:12px;padding-inline:8px;height:36px;gap:4px}
+ .streetArea .modeSwitch .ico{width:15px}
+ .streetArea .stampCount{top:58px;right:10px;left:auto}
+ .streetArea .sheetTip{left:50%;right:auto;transform:translateX(-50%);bottom:66px;max-width:calc(100% - 24px)}
+}
+@media(max-width:440px){
+ .streetArea .modeSwitch .ico{display:none}
+ .streetArea .modeSwitch button{padding-inline:9px;font-size:12px}
+}
+@media(max-height:430px) and (orientation:landscape){
+ .streetArea .aerialLink{top:12px;left:10px}
+ .streetArea .stampCount{top:58px;right:10px;left:auto}
+ .streetArea .sheetTip{bottom:10px;left:50%;right:auto;transform:translateX(-50%);max-width:calc(100% - 260px)}
+}
+
+/* Map cards live tactical animations */
+.art0 .pin:after,.art0 .pin .pinWave{content:'';position:absolute;inset:-2px;border-radius:50%;border:1.5px solid #64daff;opacity:0;pointer-events:none;animation:pinRipple 2.8s cubic-bezier(.16,.72,.28,1) infinite}
+.art0 .pin .pinWave{animation-delay:1.4s}
+.art0 .pin:before{animation:pinCore 2.8s ease-in-out infinite}
+.art0 .pin svg.ico{animation:pinFloat 2.8s ease-in-out infinite}
+.art1 .zoneFill{animation:zonePulse 3.6s ease-in-out infinite}
+.art1 .zoneEdge{animation:zoneDash 1.4s linear infinite}
+.art1 .zoneSweep{animation:zoneSweep 4.4s ease-in-out infinite}
+.art1 .zoneNode{transform-box:fill-box;transform-origin:center;animation:zoneNode 3s ease-in-out infinite;animation-delay:calc(var(--n) * .5s)}
+.art2 .radar{background:repeating-radial-gradient(circle,transparent 0 16%,#d7baff9e 16.3% 17%,transparent 17.5% 23%);overflow:hidden}
+.art2 .radar .radarSweep{inset:0;left:0;top:0;width:100%;height:100%;border-radius:50%;box-shadow:none;pointer-events:none;background:conic-gradient(from 0deg,transparent 0deg 272deg,#9570fe0d 272deg,#c3a5ff8f 356deg,#ffffffd8 359deg 360deg);animation:radarSpin 3.6s linear infinite;will-change:transform}
+.art2 .radar i,.art2 .radar b,.art2 .radar em{z-index:1;animation:radarBlip 3.6s ease-out infinite}
+.art2 .radar b{animation-delay:-3.07s}
+.art2 .radar em{animation-delay:-1.90s}
+.art2 .radar i{animation-delay:-.50s}
+.mapcard:hover .art0 .pin svg.ico{animation-duration:1.9s}
+.mapcard:hover .art1 .zoneEdge{animation-duration:.85s}
+.mapcard:hover .art2 .radar .radarSweep,.mapcard:hover .art2 .radar i,.mapcard:hover .art2 .radar b,.mapcard:hover .art2 .radar em{animation-duration:2.2s}
+.mapcard:hover .art2 .radar b{animation-delay:-1.88s}
+.mapcard:hover .art2 .radar em{animation-delay:-1.16s}
+.mapcard:hover .art2 .radar i{animation-delay:-.31s}
+@keyframes pinRipple{
+ 0%{transform:scale(.8);opacity:.85}
+ 75%{opacity:.18}
+ 100%{transform:scale(2.35);opacity:0}
+}
+@keyframes pinCore{
+ 0%,100%{transform:scale(.9);box-shadow:0 0 12px 5px #32cdfd}
+ 50%{transform:scale(1.18);box-shadow:0 0 18px 8px #5ce1ff}
+}
+@keyframes pinFloat{
+ 0%,100%{transform:scaleY(1.61) translateY(0)}
+ 50%{transform:scaleY(1.61) translateY(-10%)}
+}
+@keyframes zoneDash{
+ from{stroke-dashoffset:0}
+ to{stroke-dashoffset:-17}
+}
+@keyframes zonePulse{
+ 0%,100%{fill-opacity:.13}
+ 50%{fill-opacity:.28}
+}
+@keyframes zoneSweep{
+ 0%{transform:translateX(-85px) skewX(-16deg);opacity:0}
+ 16%,84%{opacity:1}
+ 100%{transform:translateX(245px) skewX(-16deg);opacity:0}
+}
+@keyframes zoneNode{
+ 0%,100%{transform:scale(1);opacity:.72}
+ 40%{transform:scale(1.65);opacity:1}
+ 75%{transform:scale(1);opacity:.8}
+}
+@keyframes radarSpin{
+ from{transform:rotate(0deg)}
+ to{transform:rotate(360deg)}
+}
+@keyframes radarBlip{
+ 0%{transform:scale(1.55);opacity:1;box-shadow:0 0 12px 5px #d4baff}
+ 18%{transform:scale(1.15);opacity:.95;box-shadow:0 0 8px 3px #b18aff}
+ 68%{transform:scale(.9);opacity:.38;box-shadow:0 0 4px 1px #9d6fff}
+ 98%{transform:scale(.8);opacity:.15;box-shadow:none}
+ 100%{transform:scale(1.55);opacity:1;box-shadow:0 0 12px 5px #d4baff}
+}
+@media(prefers-reduced-motion:reduce){
+ .art0 .pin:after,.art0 .pin .pinWave,.art0 .pin:before,.art0 .pin svg.ico,
+ .art1 .zoneFill,.art1 .zoneEdge,.art1 .zoneSweep,.art1 .zoneNode,
+ .art2 .radar .radarSweep,.art2 .radar i,.art2 .radar b,.art2 .radar em{animation:none!important}
+ .art1 .zoneSweep{opacity:0}
+}
+
+

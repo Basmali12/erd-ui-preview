@@ -1,0 +1,8 @@
+{
+  "name": "منظومة الحركات | قيادة فرقة الرد السريع",
+  "description": "نسخة تجريبية من غرفة الحركات. شوف شلون تتنقّل بين الخرائط والمواقف من موبايلك أو حاسبتك.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

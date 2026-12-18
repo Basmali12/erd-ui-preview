@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="شعار قيادة فرقة الرد السريع">
 <link rel="stylesheet" href="./style-4cd7caba29.css">
-<link rel="stylesheet" href="./map-ui.css?v=d57229d489">
+<link rel="stylesheet" href="./map-ui.css?v=5">
 </head>
 <body class="preparing">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-monitor-dot" viewBox="0 0 24 24">
@@ -325,11 +325,13 @@ function clock(){
 clock();setInterval(clock,1000)
 $('nav').innerHTML=sections.map(([name,icon,short],i)=>`
   <button data-act="section" data-id="${i}" aria-label="${name}" title="${name}">${ico(icon)}<span class="wide">${name}</span><span class="narrow">${short}</span></button>`).join('')
+let artSeq=0
 function art(i){
+ const cid='zc'+(++artSeq)
  const emblem=[
-   '<span class="pin">'+ico('map-pin')+'</span>',
-   '<svg class="area" viewBox="0 0 300 160" aria-hidden="true"><path d="M79 58 132 30 193 39 217 90 152 129 91 107Z" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-dasharray="4 3" stroke-width="1.6"/>'+[[79,58],[132,30],[193,39],[217,90],[152,129],[91,107]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.1" fill="#ffe4a2"/>').join('')+'</svg>',
-   '<div class="radar"><i></i><b></b><em></em></div>'
+   '<span class="pin"><span class="pinWave"></span>'+ico('map-pin')+'</span>',
+   '<svg class="area" viewBox="0 0 300 160" aria-hidden="true"><defs><clipPath id="'+cid+'"><path d="M79 58 132 30 193 39 217 90 152 129 91 107Z"/></clipPath><linearGradient id="'+cid+'g" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#ffdc85" stop-opacity="0"/><stop offset="50%" stop-color="#ffe7a8" stop-opacity=".42"/><stop offset="100%" stop-color="#ffdc85" stop-opacity="0"/></linearGradient></defs><path class="zoneFill" d="M79 58 132 30 193 39 217 90 152 129 91 107Z" fill="currentColor" fill-opacity=".16"/><rect class="zoneSweep" clip-path="url(#'+cid+')" x="20" y="20" width="90" height="120" fill="url(#'+cid+'g)"/><path class="zoneEdge" d="M79 58 132 30 193 39 217 90 152 129 91 107Z" fill="none" stroke="currentColor" stroke-dasharray="5 3.5" stroke-width="1.7"/>'+[[79,58],[132,30],[193,39],[217,90],[152,129],[91,107]].map(([x,y],k)=>'<circle class="zoneNode" style="--n:'+k+'" cx="'+x+'" cy="'+y+'" r="3.2" fill="#ffe4a2"/>').join('')+'</svg>',
+   '<div class="radar"><span class="radarSweep"></span><i></i><b></b><em></em></div>'
  ][i]
  return `<div class="art art${i} ${mapColors[i]}" aria-hidden="true">${emblem}</div>`
 }
@@ -437,17 +439,24 @@ document.addEventListener('click',async e=>{
 })
 document.querySelectorAll('button[aria-label]').forEach(b=>b.title=b.ariaLabel)
 const libraryRoot=location.protocol==='file:'?'https://cdn.jsdelivr.net/npm/maplibre-gl@6.22.0/dist/':'./maplibre-6.22.0/'
-let streetSession
+let streetSession,streetStampsUI
 const regionBounds=[[38.75,29],[48.8,37.45]]
 const smallMotion=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
-function closeStreetMap(){
+function closeStreetMap(keepUI=false){
  closeProviderDemo()
  const active=streetSession
- if(!active)return
- streetSession=null
- clearTimeout(active.timer)
- active.controller.abort()
- active.map?.remove()
+ if(active){
+  streetSession=null
+  clearTimeout(active.timer)
+  active.controller.abort()
+  active.map?.remove()
+ }
+ if(!keepUI&&streetStampsUI){
+  streetStampsUI.destroy()
+  streetStampsUI=null
+ }else if(streetStampsUI){
+  streetStampsUI.detachMap()
+ }
 }
 dialog.addEventListener('close',()=>{if(!dialog.open)closeStreetMap()})
 function streetStylesheet(){
@@ -463,6 +472,32 @@ function streetStylesheet(){
   }
  })
 }
+function formatArabicLabel(layer,dark){
+ const {id,type,layout}=layer
+ const paint=layer.paint??={}
+ if(type!=='symbol'||!JSON.stringify(layout?.['text-field']||'').includes('name'))return
+ layout['text-field']=['coalesce',['get','name:ar'],['get','name_ar'],['get','name'],['get','name:latin']]
+ const place=layer['source-layer']==='place'
+ if(place){
+  layout['text-font']=['Noto Sans Bold']
+  if(typeof layout['text-size']==='number')layout['text-size']=Math.max(13,layout['text-size'])
+  if(dark&&layout['icon-image'])delete layout['icon-image']
+  if(id==='place_state'||id==='label_state'){
+   layer.minzoom=6
+   layout['text-size']=12
+  }
+  if(id.startsWith('place_country_')||id.startsWith('label_country_')){
+   layout['text-size']=['interpolate',['linear'],['zoom'],1,11,5,18,8,22]
+   layout['text-offset']=['case',['==',['get','iso_a2'],'IQ'],['literal',[0,1.55]],['literal',[0,0]]]
+  }
+  if(id==='place_city_large'||id==='label_city_capital')layout['text-size']=16
+ }
+ if(dark){
+  paint['text-color']=(id.startsWith('place_country_')||id.startsWith('label_country_'))?'#edc382':(id==='place_state'||id==='label_state')?'#acbed3':place?'#ffffff':'#dcebff'
+  paint['text-halo-color']='#07101ce8'
+  paint['text-halo-width']=id.startsWith('highway-name')?1.8:2
+ }
+}
 async function streetStyle(night,signal){
  const response=await fetch('https://tiles.openfreemap.org/styles/'+(night?'dark':'liberty'),{signal})
  if(!response.ok)throw new Error('style')
@@ -475,34 +510,62 @@ async function streetStyle(night,signal){
   highway_motorway_subtle:'#57769a',boundary_state:'#61708c'
  }
  for(const layer of style.layers){
-  const {id,type,layout}=layer
+  const {id,type}=layer
   const paint=layer.paint??={}
   if(night&&navy[id])paint[type+'-color']=navy[id]
   if(night&&id.startsWith('boundary_country'))paint['line-color']='#c09477'
-  if(type!=='symbol'||!JSON.stringify(layout?.['text-field']||'').includes('name'))continue
-  layout['text-field']=['coalesce',['get','name:ar'],['get','name_ar'],['get','name'],['get','name:latin']]
-  const place=layer['source-layer']==='place'
-  if(place){
-   layout['text-font']=['Noto Sans Bold']
-   if(typeof layout['text-size']==='number')layout['text-size']=Math.max(13,layout['text-size'])
-   if(night&&layout['icon-image'])delete layout['icon-image']
-   if(id==='place_state'){
-    layer.minzoom=6
-    layout['text-size']=12
-   }
-   if(id.startsWith('place_country_')){
-    layout['text-size']=['interpolate',['linear'],['zoom'],1,11,5,18,8,22]
-    layout['text-offset']=['case',['==',['get','iso_a2'],'IQ'],['literal',[0,1.55]],['literal',[0,0]]]
-   }
-   if(id==='place_city_large')layout['text-size']=16
-  }
-  if(night){
-   paint['text-color']=id.startsWith('place_country_')?'#edc382':id==='place_state'?'#acbed3':place?'#f4f6fc':'#b7cfeb'
-   paint['text-halo-color']='#111d31'
-   paint['text-halo-width']=1.4
-  }
+  formatArabicLabel(layer,night)
  }
  return style
+}
+async function satelliteStyle(showLabels,signal){
+ const style={
+  version:8,
+  sources:{
+   esri_imagery:{
+    type:'raster',
+    tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+    tileSize:256,
+    maxzoom:18
+   }
+  },
+  layers:[
+   {id:'sat-bg',type:'background',paint:{'background-color':'#09131e'}},
+   {id:'sat-imagery',type:'raster',source:'esri_imagery',paint:{'raster-resampling':'linear'}}
+  ]
+ }
+ if(!showLabels)return style
+ try{
+  const response=await fetch('https://tiles.openfreemap.org/styles/liberty',{signal})
+  if(!response.ok)return style
+  const vec=await response.json()
+  if(!vec.sources?.openmaptiles)return style
+  style.sources.openmaptiles=vec.sources.openmaptiles
+  if(vec.glyphs)style.glyphs=vec.glyphs
+  if(vec.sprite)style.sprite=vec.sprite
+  const keep=new Set(['boundary_2','boundary_3','boundary_disputed','highway-name-minor','highway-name-major','waterway_line_label','water_name_point_label','water_name_line_label','airport','label_other','label_village','label_town','label_state','label_city','label_city_capital','label_country_3','label_country_2','label_country_1'])
+  for(const layer of vec.layers||[]){
+   if(!keep.has(layer.id))continue
+   const paint=layer.paint??={}
+   if(layer.id==='boundary_2'||layer.id==='boundary_disputed'){
+    paint['line-color']='#f2cb8a'
+    paint['line-opacity']=0.85
+    paint['line-width']=['interpolate',['linear'],['zoom'],2,1.1,6,1.8,12,2.2]
+   }else if(layer.id==='boundary_3'){
+    paint['line-color']='#ffffff'
+    paint['line-opacity']=0.42
+   }else{
+    formatArabicLabel(layer,true)
+   }
+   style.layers.push(layer)
+  }
+ }catch(e){
+  if(e?.name==='AbortError')throw e
+ }
+ return style
+}
+function loadMapStyle(mode,labels,signal){
+ return mode==='sat'?satelliteStyle(labels,signal):streetStyle(mode==='night',signal)
 }
 function streetNotice(session,message,failed=false){
  if(session!==streetSession)return
@@ -523,10 +586,12 @@ function showStreetMap(){
  showBox(maps[0][0],`
  <div class="streetArea">
    <div id="streets" dir="ltr"></div>
-   ${providerPreviewLink()}
-   <button id="tryBoard" class="boardLink">${ico('map-pin')}جرّب العلامات</button>
-   <button id="aerialDemo" class="aerialLink" aria-label="القمر الصناعي، محاكاة">${ico('satellite')}<span>القمر الصناعي<small>محاكاة</small></span></button>
-   <div class="modeSwitch" role="group" aria-label="لون الخريطة">
+   <div class="stamps" id="streetStamps"></div>
+   <div class="selection" id="streetRing" hidden></div>
+   <button id="aerialDemo" class="aerialLink" aria-pressed="true">${ico('layers')}<span>الأسماء والحدود</span></button>
+   <button class="stampCount" id="streetAllStamps">${ico('map-pin')}علاماتي <b>0</b></button>
+   <div class="modeSwitch" role="group" aria-label="نوع الخريطة">
+    <button data-street="sat">${ico('satellite')}قمر صناعي</button>
     <button data-street="night">${ico('moon')}ليلي</button>
     <button data-street="day">${ico('sun')}نهاري</button>
    </div>
@@ -535,51 +600,302 @@ function showStreetMap(){
     <button aria-label="بعّد الخريطة" title="بعّد الخريطة" data-street="out">${ico('minus')}</button>
     <button aria-label="رجّع خريطة العراق" title="رجّع خريطة العراق" data-street="reset">${ico('rotate-ccw')}</button>
    </div>
+   <div class="pickPanel" id="streetPickPanel" hidden></div>
+   <div class="sheetTip" id="streetTip" role="status" hidden></div>
    <div role="status" id="mapNotice" hidden></div>
  </div>
- <div class="streetFoot"><span>نسخة تجريبية</span>
- <div dir="ltr"><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></div>
+ <div class="streetFoot"><span>نسخة تجريبية للنظام المدفوع طوّر الخطة</span>
+ <div dir="ltr" id="streetAttr"></div>
  </div>`)
- const night=!document.body.classList.contains('light')
- $('#tryBoard').onclick=()=>showBoard(false)
- $('#aerialDemo').onclick=()=>showBoard(true)
- const demoButton=$('button#providerPreview')
- if(demoButton)demoButton.onclick=openProviderDemo
- startStreet(night)
-}
-function markStreetMode(night){
- for(const item of dialog.querySelectorAll('.modeSwitch button')){
-  item.setAttribute('aria-pressed',String(night===(item.dataset.street==='night')))
+ $('#aerialDemo').onclick=()=>{
+  const session=streetSession
+  if(!session)return
+  if(session.mode==='sat')return switchStreet(session,'sat',!session.labels)
+  switchStreet(session,'sat',session.labels)
  }
- $('.streetArea').classList.toggle('day',!night)
+ streetStampsUI=initStreetStamps()
+ startStreet('sat',true)
 }
-async function startStreet(night){
- closeStreetMap()
+function initStreetStamps(){
+ const area=$('.streetArea'),layer=$('#streetStamps'),ring=$('#streetRing'),panel=$('#streetPickPanel'),tip=$('#streetTip'),countBtn=$('#streetAllStamps'),countEl=$('#streetAllStamps b')
+ const storage='erd.street-stamps.v1'
+ let stamps=[],picked=null,active=-1,activeMap=null,hold,notice,gesture,hinted=false,pendingFly=null
+ const pointers=new Map()
+ try{
+  const rows=JSON.parse(localStorage.getItem(storage)||'[]')
+  if(Array.isArray(rows))stamps=rows.filter(a=>a&&Number.isInteger(a.k)&&shapes[a.k]&&Number.isFinite(a.lng)&&Number.isFinite(a.lat)&&a.lng>=-180&&a.lng<=180&&a.lat>=-90&&a.lat<=90)
+ }catch{}
+ function hint(msg){
+  clearTimeout(notice)
+  if(!$('#mapNotice').hidden)return
+  tip.textContent=msg
+  tip.hidden=false
+  notice=setTimeout(()=>tip.hidden=true,3600)
+ }
+ function save(){
+  try{localStorage.setItem(storage,JSON.stringify(stamps));return true}catch{return false}
+ }
+ function cancelFly(){
+  if(pendingFly&&activeMap){
+   activeMap.off('moveend',pendingFly)
+   pendingFly=null
+  }
+ }
+ function dismiss(){
+  clearTimeout(hold);cancelFly()
+  panel.hidden=true;ring.hidden=true;picked=null;active=-1
+  area.classList.remove('choosing')
+ }
+ function render(){
+  if(!activeMap){
+   layer.hidden=true;ring.hidden=true
+   return
+  }
+  layer.hidden=false
+  const size=Math.round(34+8*Math.max(0,Math.min(1,(activeMap.getZoom()-4)/8)))
+  area.style.setProperty('--stamp',size+'px')
+  for(const btn of layer.children){
+   const p=stamps[+btn.dataset.index]
+   if(!p)continue
+   const pt=activeMap.project([p.lng,p.lat])
+   btn.style.left=pt.x+'px';btn.style.top=pt.y+'px'
+  }
+  if(!ring.hidden&&picked){
+   const pt=activeMap.project([picked.lng,picked.lat])
+   ring.style.left=pt.x+'px';ring.style.top=pt.y+'px'
+  }
+ }
+ function draw(){
+  countEl.textContent=stamps.length
+  layer.innerHTML=stamps.map(({k},n)=>`<button class="stamp" data-index="${n}" style="--ink:${shapes[k][2]}" aria-label="${shapes[k][0]} رقم ${n+1}">${sketch(k)}</button>`).join('')
+  render()
+ }
+ function choose(lng,lat,n=-1){
+  clearTimeout(hold);cancelFly()
+  if(!activeMap)return
+  const pt=activeMap.project([lng,lat])
+  active=n;picked=n<0?{lng,lat}:{...stamps[n]}
+  tip.hidden=true;ring.hidden=false
+  ring.style.left=pt.x+'px';ring.style.top=pt.y+'px'
+  area.classList.add('choosing')
+  panel.classList.toggle('above',pt.y>area.clientHeight/2)
+  panel.hidden=false
+  panel.innerHTML=`<div class="pickTitle"><strong>${n<0?'اختار شكل العلامة':'غيّر شكل العلامة'}</strong>
+  ${n<0?'':'<button class="removeStamp">امسحها</button>'}
+  <button class="stopPick" aria-label="إلغاء">${ico('x')}</button></div>
+  <div class="symbols">${shapes.map(([name,d,color],k)=>`<button style="--ink:${color}" data-shape="${k}" aria-pressed="${picked.k===k}" aria-label="${name}" title="${name}">${sketch(k)}</button>`).join('')}</div>`
+ }
+ panel.onclick=e=>{
+  const btn=e.target.closest('button')
+  if(!btn)return
+  if(btn.matches('.stopPick'))return dismiss()
+  if(btn.matches('[data-index]')){
+   const n=+btn.dataset.index,p=stamps[n]
+   if(!p||!activeMap)return
+   dismiss()
+   const targetZoom=Math.max(activeMap.getZoom(),14)
+   const center=activeMap.getCenter()
+   const close=Math.abs(center.lng-p.lng)<0.0005&&Math.abs(center.lat-p.lat)<0.0005&&Math.abs(activeMap.getZoom()-targetZoom)<0.05
+   if(close)return choose(p.lng,p.lat,n)
+   pendingFly=()=>{
+    pendingFly=null
+    if(activeMap&&stamps[n]===p)choose(p.lng,p.lat,n)
+   }
+   activeMap.once('moveend',pendingFly)
+   activeMap.flyTo({center:[p.lng,p.lat],zoom:targetZoom,duration:smallMotion()?0:420})
+   return
+  }
+  if(!picked)return
+  let message='انحفظت العلامة'
+  if(btn.matches('.removeStamp')){
+   stamps.splice(active,1);message='انمسحت العلامة'
+  }else if(btn.matches('[data-shape]')){
+   const item={...picked,k:+btn.dataset.shape}
+   if(active<0)stamps.push(item)
+   else stamps[active]=item
+  }else return
+  dismiss();draw();hint(save()?message:'تعذّر الحفظ بهالمتصفّح')
+ }
+ countBtn.onclick=()=>{
+  dismiss()
+  if(!stamps.length)return hint('ماكو علامات بعد. اضغط مطوّل على الخريطة حتى تضيف وحدة.')
+  tip.hidden=true;panel.hidden=false;panel.classList.remove('above')
+  panel.innerHTML='<div class="pickTitle"><strong>علاماتي</strong><button class="stopPick" aria-label="إلغاء">'+ico('x')+'</button></div><div class="stampList">'+stamps.map(({k},n)=>`<button data-index="${n}" style="--ink:${shapes[k][2]}">${sketch(k)}${shapes[k][0]} · ${n+1}</button>`).join('')+'</div>'
+ }
+ const xy=e=>{const r=area.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+ const onContext=e=>{
+  if(e.target.closest('#streets,.stamps'))e.preventDefault()
+ }
+ const onDown=e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return
+  const old=e.target.closest('.stamp')
+  const onMap=e.target.closest('#streets')
+  if(!old&&!onMap)return
+  if(!activeMap)return
+  clearTimeout(hold);cancelFly()
+  const p=xy(e)
+  pointers.set(e.pointerId,p)
+  if(old){
+   e.stopPropagation()
+   try{old.setPointerCapture(e.pointerId)}catch{}
+  }
+  if(!old)dismiss()
+  if(pointers.size>1){gesture=null;return}
+  gesture={id:e.pointerId,start:p,old,drag:false}
+  hold=setTimeout(()=>{
+   if(!gesture||gesture.drag||pointers.size!==1||!activeMap)return
+   gesture=null
+   if(old){
+    const n=+old.dataset.index,item=stamps[n]
+    if(item)choose(item.lng,item.lat,n)
+   }else{
+    const ll=activeMap.unproject([p.x,p.y])
+    choose(ll.lng,ll.lat,-1)
+   }
+  },520)
+ }
+ const onMove=e=>{
+  if(!pointers.has(e.pointerId))return
+  const p=xy(e);pointers.set(e.pointerId,p)
+  if(pointers.size>1){clearTimeout(hold);if(gesture)gesture.drag=true;return}
+  if(gesture&&e.pointerId===gesture.id&&!gesture.drag&&Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)>=9){
+   clearTimeout(hold);gesture.drag=true
+  }
+ }
+ const onUp=e=>{
+  if(!pointers.delete(e.pointerId))return
+  clearTimeout(hold)
+  if(gesture&&e.pointerId===gesture.id&&gesture.old&&!gesture.drag&&e.type==='pointerup'){
+   const n=+gesture.old.dataset.index,item=stamps[n]
+   if(item)choose(item.lng,item.lat,n)
+  }
+  if(pointers.size===0)gesture=null
+ }
+ const onKey=e=>{
+  if((e.key===' '||e.key==='Enter')&&e.target.matches('.stamp')){
+   e.preventDefault()
+   const n=+e.target.dataset.index,item=stamps[n]
+   if(item){choose(item.lng,item.lat,n);panel.querySelector('[data-shape]')?.focus()}
+  }
+ }
+ const onWheel=()=>{clearTimeout(hold);cancelFly()}
+ const cancel=e=>{if(!panel.hidden){e.preventDefault();dismiss()}}
+ area.addEventListener('contextmenu',onContext)
+ area.addEventListener('pointerdown',onDown)
+ window.addEventListener('pointermove',onMove)
+ window.addEventListener('pointerup',onUp)
+ window.addEventListener('pointercancel',onUp)
+ area.addEventListener('wheel',onWheel,{passive:true})
+ area.addEventListener('keydown',onKey)
+ dialog.addEventListener('cancel',cancel)
+ const observer=new ResizeObserver(()=>{clearTimeout(hold);render()})
+ observer.observe(area)
+ const onStart=()=>{clearTimeout(hold)}
+ draw()
+ return{
+  attachMap(map){
+   this.detachMap()
+   activeMap=map
+   map.on('move',render)
+   map.on('zoom',render)
+   map.on('resize',render)
+   map.on('movestart',onStart)
+   map.on('zoomstart',onStart)
+   render()
+  },
+  detachMap(){
+   if(!activeMap)return
+   cancelFly()
+   activeMap.off('move',render)
+   activeMap.off('zoom',render)
+   activeMap.off('resize',render)
+   activeMap.off('movestart',onStart)
+   activeMap.off('zoomstart',onStart)
+   activeMap=null
+   dismiss()
+   render()
+  },
+  onMapReady(){
+   render()
+   if(!hinted&&panel.hidden){
+    hinted=true
+    hint('قرّب حتى تشوف البيوت الحقيقية · اضغط مطوّل لإضافة علامة')
+   }
+  },
+  dismiss,
+  destroy(){
+   this.detachMap()
+   clearTimeout(hold);clearTimeout(notice)
+   area.removeEventListener('contextmenu',onContext)
+   area.removeEventListener('pointerdown',onDown)
+   window.removeEventListener('pointermove',onMove)
+   window.removeEventListener('pointerup',onUp)
+   window.removeEventListener('pointercancel',onUp)
+   area.removeEventListener('wheel',onWheel)
+   area.removeEventListener('keydown',onKey)
+   dialog.removeEventListener('cancel',cancel)
+   observer.disconnect()
+  }
+ }
+}
+function markStreetMode(mode,labels=true){
+ for(const item of dialog.querySelectorAll('.modeSwitch button')){
+  item.setAttribute('aria-pressed',String(item.dataset.street===mode))
+ }
+ $('.streetArea')?.classList.toggle('day',mode==='day')
+ const tool=$('#aerialDemo')
+ if(tool){
+  if(mode==='sat'){
+   tool.setAttribute('aria-pressed',String(labels))
+   tool.setAttribute('aria-label',labels?'إخفاء الأسماء والحدود':'إظهار الأسماء والحدود')
+   tool.innerHTML=ico('layers')+'<span>الأسماء والحدود<small>'+(labels?'ظاهرة':'مخفية')+'</small></span>'
+  }else{
+   tool.setAttribute('aria-pressed','false')
+   tool.setAttribute('aria-label','القمر الصناعي الحقيقي')
+   tool.innerHTML=ico('satellite')+'<span>القمر الصناعي<small>حقيقي</small></span>'
+  }
+ }
+ const attr=$('#streetAttr')
+ if(attr){
+  attr.innerHTML=mode==='sat'
+   ?'<a href="https://www.esri.com/" target="_blank" rel="noopener noreferrer">Esri</a> · Maxar · Earthstar Geographics'+(labels?' © <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>':'')
+   :'<a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
+ }
+}
+async function startStreet(mode='sat',labels=true){
+ closeStreetMap(true)
  $('#streets').replaceChildren()
- const session=streetSession={night,map:null,controller:new AbortController(),timer:null}
- markStreetMode(night)
+ const session=streetSession={mode,labels,req:0,map:null,controller:new AbortController(),timer:null}
+ markStreetMode(mode,labels)
  if(navigator.onLine===false)return streetNotice(session,'ماكو اتصال بالنت هسّه.',true)
- streetNotice(session,'دا نحمّل الخريطة…')
+ streetNotice(session,mode==='sat'?'دا نحمّل صور القمر الصناعي…':'دا نحمّل الخريطة…')
  watchStreet(session)
  try{
-  const [lib,style]=await Promise.all([import(libraryRoot+'maplibre-gl.mjs'),streetStyle(night,session.controller.signal),streetStylesheet()])
+  const [lib,style]=await Promise.all([import(libraryRoot+'maplibre-gl.mjs'),loadMapStyle(mode,labels,session.controller.signal),streetStylesheet()])
   if(session!==streetSession)return
   if(location.protocol==='file:')lib.setWorkerUrl(libraryRoot+'maplibre-gl-worker.mjs')
   const map=session.map=new lib.Map({
     container:'streets',style,bounds:regionBounds,fitBoundsOptions:{padding:36},
-    minZoom:1,maxZoom:18,dragRotate:false,touchPitch:false,pitchWithRotate:false,
+    minZoom:1,maxZoom:20,dragRotate:false,touchPitch:false,pitchWithRotate:false,
     attributionControl:false,renderWorldCopies:false,
-    locale:{'Map.Title':'خريطة الشوارع','Map.Description':'اسحب الخريطة أو قرّب وبعّد بإصبعين'}
+    locale:{'Map.Title':'خريطة الموقف العام','Map.Description':'اسحب الخريطة أو قرّب وبعّد بإصبعين'}
   })
   map.touchZoomRotate.disableRotation()
+  streetStampsUI?.attachMap(map)
   map.on('idle',()=>{
-   if(session!==streetSession||!map.isStyleLoaded()||!map.queryRenderedFeatures().some(feature=>feature.source==='openmaptiles'))return
+   if(session!==streetSession||!map.isStyleLoaded())return
+   const ready=session.mode==='sat'
+    ?map.isSourceLoaded('esri_imagery')
+    :map.queryRenderedFeatures().some(feature=>feature.source==='openmaptiles')||map.areTilesLoaded()
+   if(!ready)return
    clearTimeout(session.timer)
    streetNotice(session,'')
+   streetStampsUI?.onMapReady()
   })
   map.on('error',e=>{
    if(session!==streetSession)return
-   if(!navigator.onLine||e.sourceId==='openmaptiles'){
+   const critical=session.mode==='sat'?e.sourceId==='esri_imagery':e.sourceId==='openmaptiles'
+   if(!navigator.onLine||critical){
     streetNotice(session,'ما اكتمل تحميل الخريطة. تأكّد من النت.',true)
    }
   })
@@ -589,31 +905,35 @@ async function startStreet(night){
   streetNotice(session,/webgl/i.test(e.message)?'هالمتصفّح ما يدعم عرض الخريطة.':'ما حمّلت الخريطة. تأكّد من النت.',true)
  }
 }
-async function switchStreet(session,night){
- if(session.night===night)return
- if(!session.map)return startStreet(night)
- session.night=night
- markStreetMode(night)
- streetNotice(session,'دا نبدّل لون الخريطة…')
+async function switchStreet(session,mode,labels=session.labels){
+ if(session.mode===mode&&session.labels===labels)return
+ if(!session.map)return startStreet(mode,labels)
+ const prevMode=session.mode,prevLabels=session.labels
+ const req=++session.req
+ session.mode=mode
+ session.labels=labels
+ markStreetMode(mode,labels)
+ streetNotice(session,mode==='sat'?'دا نحمّل صور القمر الصناعي…':'دا نبدّل نوع الخريطة…')
  watchStreet(session)
  try{
-  const style=await streetStyle(night,session.controller.signal)
-  if(streetSession!==session||session.night!==night)return
+  const style=await loadMapStyle(mode,labels,session.controller.signal)
+  if(streetSession!==session||session.req!==req)return
   session.map.setStyle(style,{diff:false})
  }catch{
-  if(streetSession!==session||session.night!==night)return
+  if(streetSession!==session||session.req!==req)return
   clearTimeout(session.timer)
-  session.night=!night
-  markStreetMode(!night)
-  streetNotice(session,'ما گدرنا نبدّل لون الخريطة.',true)
+  session.mode=prevMode
+  session.labels=prevLabels
+  markStreetMode(prevMode,prevLabels)
+  streetNotice(session,'ما گدرنا نبدّل نوع الخريطة.',true)
  }
 }
 dialog.addEventListener('click',e=>{
  const act=e.target.closest('button')?.dataset.street
  const session=streetSession
  if(!act||!session)return
- if(act==='retry')return startStreet(session.night)
- if(act==='night'||act==='day')return switchStreet(session,act==='night')
+ if(act==='retry')return startStreet(session.mode,session.labels)
+ if(act==='sat'||act==='night'||act==='day')return switchStreet(session,act)
  const map=session.map
  if(!map)return
  const duration=smallMotion()?0:340
@@ -892,6 +1212,7 @@ function providerLibrary(){
  return providerReady
 }
 function openProviderDemo(){
+ streetStampsUI?.dismiss()
  const parent=$('.streetArea')
  const panel=document.createElement('div')
  panel.className='providerDemo'
