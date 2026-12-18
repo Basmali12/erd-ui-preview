@@ -23,41 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="شعار قيادة فرقة الرد السريع">
 <link rel="stylesheet" href="./style-4cd7caba29.css">
-<style>dialog.streetDialog{width:min(96vw,1510px);height:93vh;height:93dvh;max-width:none;max-height:none;overflow:hidden}
-.streetDialog[open]{display:flex;flex-direction:column}
-.streetDialog .boxtop{padding:11px 20px}
-.streetDialog h2{display:flex;align-items:center;gap:11px}
-.streetDialog h2:before{content:'';width:4px;height:21px;background:#e32f3c;border-radius:3px}
-.streetDialog #boxBody{display:flex;flex:1;min-height:0;flex-direction:column}
-.streetArea{position:relative;flex:1;overflow:hidden;background:#162338;isolation:isolate;--panel:#121924f5;--border:#ffffff28;--fg:#f6f8ff;--active:#394965}
-.streetArea.day{background:#e5e8ed;--panel:#fffffff7;--fg:#132139;--border:#1b2e4a22;--active:#dce8f9}
-#streets{position:absolute;inset:0}
-.modeSwitch,.streetZoom,#mapNotice{position:absolute;display:flex;gap:3px;background:var(--panel);color:var(--fg);border:1px solid var(--border);border-radius:15px;padding:4px;box-shadow:0 3px 14px #080f242a}
-.modeSwitch{right:17px;top:17px}
-.modeSwitch button{padding:0 14px;height:42px;border-radius:11px;font-size:15px;gap:7px}
-.modeSwitch .ico{width:18px}
-.modeSwitch button[aria-pressed=true],.streetZoom button:hover{background:var(--active)}
-.streetZoom{bottom:16px;left:16px;flex-direction:column}
-.streetZoom button{width:43px;height:43px;border-radius:11px}
-.streetZoom button:last-child{border-top:1px solid var(--border);border-radius:0 0 11px 11px}
-#mapNotice{top:50%;left:50%;transform:translate(-50%,-50%);align-items:center;justify-content:center;gap:11px;font-size:15px;text-align:center;width:max-content;max-width:80%;padding:12px 18px}
-#mapNotice.failed{flex-direction:column}
-#mapNotice button{background:var(--active);border-radius:10px;padding:9px 17px}
-.spinner{width:19px;height:19px;border-radius:50%;border:2px solid var(--border);border-top-color:currentColor;animation:spin .9s linear infinite}
-.streetFoot{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;font:12px/1.4 Arial,sans-serif;color:var(--muted);padding:8px 18px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-.streetFoot a{color:var(--text);text-decoration:underline;text-underline-offset:2px}
-.streetFoot span{color:var(--hint);font:500 13px Plex}
-@media(max-width:750px),(max-height:520px){
- dialog.streetDialog{width:100%;height:100vh;height:100dvh;border:0;border-radius:0}
- .streetDialog .boxtop{padding:calc(8px + env(safe-area-inset-top)) 14px 8px}
- .streetDialog h2{font-size:18px}
- .modeSwitch{right:11px;top:12px}
- .modeSwitch button{font-size:14px;padding-inline:11px;height:38px}
- .streetZoom{left:10px;bottom:10px}
- .streetFoot{justify-content:center;padding:9px 4px calc(9px + env(safe-area-inset-bottom));font-size:11px}
- .streetFoot span{display:none}
-}
-</style>
+<link rel="stylesheet" href="./map-ui.css?v=23935caefa">
 </head>
 <body class="preparing">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-monitor-dot" viewBox="0 0 24 24">
@@ -540,11 +506,13 @@ function watchStreet(session){
  session.timer=setTimeout(()=>streetNotice(session,'تأخّر تحميل الخريطة. تأكّد من النت.',true),20000)
 }
 function showStreetMap(){
+ releaseBoard()
  closeStreetMap()
  dialog.className='streetDialog'
  showBox(maps[0][0],`
  <div class="streetArea">
    <div id="streets" dir="ltr"></div>
+   <button id="tryBoard" class="boardLink">${ico('map-pin')}جرّب العلامات</button>
    <div class="modeSwitch" role="group" aria-label="لون الخريطة">
     <button data-street="night">${ico('moon')}ليلي</button>
     <button data-street="day">${ico('sun')}نهاري</button>
@@ -560,6 +528,7 @@ function showStreetMap(){
  <div dir="ltr"><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></div>
  </div>`)
  const night=!document.body.classList.contains('light')
+ $('#tryBoard').onclick=showBoard
  startStreet(night)
 }
 function markStreetMode(night){
@@ -636,6 +605,212 @@ dialog.addEventListener('click',e=>{
  if(act==='out')map.zoomOut({duration})
  if(act==='reset')map.fitBounds(regionBounds,{padding:36,duration,bearing:0,pitch:0})
 })
+
+/* The sample sheet uses only pixels of the original illustration, with no geographic reference. */
+const shapes=[
+ ['راية مستطيلة','M6 29V4H27V16H6','#64caff'],
+ ['راية مشقوقة','M6 29V4H26L19 11L26 18H6','#ff858a'],
+ ['معيّن','M16 2L27 16L16 30L5 16Z','#fad16a'],
+ ['شبه منحرف','M6 8H26L30 24H2Z','#71e3b2'],
+ ['ثلاث شرطات','M5 12L9 20M14 12L18 20M23 12L27 20','#ccb1ff'],
+ ['شرطة','M5 16H27','#f4f7ff'],
+ ['خط متعرّج','M4 5L27 9L9 16L27 24L4 27','#ffac72']
+]
+function sketch(k){
+ return '<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="'+shapes[k][1]+'"/></svg>'
+}
+let releaseBoard=()=>{}
+dialog.addEventListener('close',()=>{if(!dialog.open)releaseBoard()})
+function showBoard(){
+ closeStreetMap()
+ releaseBoard()
+ dialog.className='streetDialog sheetDialog'
+ showBox('تجربة العلامات',`
+  <div class="sheetWrap">
+   <div class="sheet art0" tabindex="0" aria-label="خريطة وهمية. اضغط مطوّل أو اضغط مفتاح المسافة حتى تضيف علامة">
+    <div class="paper"></div><div class="stamps"></div><div class="selection" hidden></div>
+   </div>
+   <button class="boardLink" id="backStreet">${ico('map')}خريطة الشوارع</button>
+   <button class="stampCount" id="allStamps">${ico('map-pin')}علاماتي <b></b></button>
+   <div class="streetZoom">
+    <button data-paper="plus" aria-label="قرّب الرسم">${ico('plus')}</button>
+    <button data-paper="minus" aria-label="بعّد الرسم">${ico('minus')}</button>
+    <button data-paper="home" aria-label="رجّع الرسم كامل">${ico('rotate-ccw')}</button>
+   </div>
+   <div class="pickPanel" hidden></div>
+   <div class="sheetTip" role="status"></div>
+  </div>
+  <div class="sheetFoot">خريطة وهمية للتجربة · العلامات تنحفظ بهالمتصفّح بس</div>`)
+ const sheet=$('.sheet'),paper=$('.paper'),stampLayer=$('.stamps'),ring=$('.selection'),panel=$('.pickPanel'),tip=$('.sheetTip')
+ const storage='erd.illustration.v1'
+ let stamps=[],picked=null,active=-1,hold,notice,gesture,scale=1,left=0,top=0,min=1,max=3
+ const pointers=new Map()
+ const clamp=(v,low,high)=>Math.max(low,Math.min(high,v))
+ try{
+  const rows=JSON.parse(localStorage.getItem(storage)||'[]')
+  if(Array.isArray(rows))stamps=rows.filter(a=>a&&Number.isInteger(a.k)&&shapes[a.k]&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&a.x>=0&&a.x<=1200&&a.y>=0&&a.y<=720)
+ }catch{}
+ function hint(msg){
+  clearTimeout(notice)
+  tip.textContent=msg
+  tip.hidden=false
+  notice=setTimeout(()=>tip.hidden=true,3600)
+ }
+ function save(){
+  try{localStorage.setItem(storage,JSON.stringify(stamps));return true}catch{return false}
+ }
+ function dismiss(){
+  panel.hidden=true;ring.hidden=true;picked=null;active=-1
+  sheet.classList.remove('choosing')
+ }
+ function renderSheet(){
+  const w=sheet.clientWidth,h=sheet.clientHeight
+  left=clamp(left,Math.min(0,w-1200*scale)-35,Math.max(0,w-1200*scale)+35)
+  top=clamp(top,Math.min(0,h-720*scale)-35,Math.max(0,h-720*scale)+35)
+  paper.style.transform='translate('+left+'px,'+top+'px) scale('+scale+')'
+  const size=Math.round(34+11*Math.min(1,min/scale))
+  sheet.style.setProperty('--stamp',size+'px')
+  for(const btn of stampLayer.children){
+   const point=stamps[+btn.dataset.index]
+   btn.style.left=(point.x*scale+left)+'px';btn.style.top=(point.y*scale+top)+'px'
+  }
+  $('[data-paper=minus]').disabled=scale<=min+.001
+  $('[data-paper=plus]').disabled=scale>=max-.001
+ }
+ function drawStamps(){
+  $('#allStamps b').textContent=stamps.length
+  stampLayer.innerHTML=stamps.map(({k},n)=>`<button class="stamp" data-index="${n}" style="--ink:${shapes[k][2]}" aria-label="${shapes[k][0]} رقم ${n+1}">${sketch(k)}</button>`).join('')
+  renderSheet()
+ }
+ function fit(all=false){
+  dismiss()
+  const w=sheet.clientWidth,h=sheet.clientHeight
+  min=Math.min((w-48)/1200,(h-48)/720)
+  max=Math.max(3,Math.max(w/1200,h/720)*3)
+  scale=all?min:Math.max(w/1200,h/720)*1.08
+  let cx=600,cy=360
+  if(!all&&stamps.length){
+   const xs=stamps.map(s=>s.x),ys=stamps.map(s=>s.y)
+   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys)
+   cx=(x0+x1)/2;cy=(y0+y1)/2
+   scale=Math.max(min,Math.min(scale,(w-86)/(x1-x0||1),(h-180)/(y1-y0||1)))
+  }
+  left=w/2-cx*scale;top=h/2-cy*scale
+  renderSheet()
+ }
+ function zoom(factor,x=sheet.clientWidth/2,y=sheet.clientHeight/2){
+  dismiss()
+  const s=clamp(scale*factor,min,max)
+  left=x-(x-left)*s/scale;top=y-(y-top)*s/scale
+  scale=s;renderSheet()
+ }
+ function choose(x,y,n=-1){
+  clearTimeout(hold)
+  const pos={x:(x-left)/scale,y:(y-top)/scale}
+  if(n<0&&(pos.x<0||pos.y<0||pos.x>1200||pos.y>720))return hint('اضغط على الرسم نفسه')
+  active=n;picked=n<0?pos:stamps[n]
+  tip.hidden=true;ring.hidden=false
+  ring.style.left=x+'px';ring.style.top=y+'px'
+  sheet.classList.add('choosing')
+  panel.classList.toggle('above',y>sheet.clientHeight/2)
+  panel.hidden=false
+  panel.innerHTML=`<div class="pickTitle"><strong>${n<0?'اختار شكل العلامة':'غيّر شكل العلامة'}</strong>
+  ${n<0?'':'<button class="removeStamp">امسحها</button>'}
+  <button class="stopPick" aria-label="إلغاء">${ico('x')}</button></div>
+  <div class="symbols">${shapes.map(([name,d,color],k)=>`<button style="--ink:${color}" data-shape="${k}" aria-pressed="${picked.k===k}" aria-label="${name}" title="${name}">${sketch(k)}</button>`).join('')}</div>`
+ }
+ panel.onclick=e=>{
+  const btn=e.target.closest('button')
+  if(!btn)return
+  if(btn.matches('.stopPick'))return dismiss()
+  if(btn.matches('[data-index]')){
+   const n=+btn.dataset.index,p=stamps[n]
+   scale=Math.max(scale,1.2)
+   left=sheet.clientWidth/2-p.x*scale;top=sheet.clientHeight/2-p.y*scale
+   renderSheet();choose(p.x*scale+left,p.y*scale+top,n)
+   return
+  }
+  if(!picked)return
+  let message='انحفظت العلامة'
+  if(btn.matches('.removeStamp')){
+   stamps.splice(active,1);message='انمسحت العلامة'
+  }else if(btn.matches('[data-shape]')){
+   const item={...picked,k:+btn.dataset.shape}
+   if(active<0)stamps.push(item)
+   else stamps[active]=item
+  }else return
+  dismiss();drawStamps();hint(save()?message:'تعذّر الحفظ بهالمتصفّح')
+ }
+ $('#allStamps').onclick=()=>{
+  dismiss()
+  if(!stamps.length)return hint('ماكو علامات بعد. اضغط مطوّل على الرسم حتى تضيف وحدة.')
+  tip.hidden=true;panel.hidden=false;panel.classList.remove('above')
+  panel.innerHTML='<div class="pickTitle"><strong>علاماتي</strong><button class="stopPick" aria-label="إلغاء">'+ico('x')+'</button></div><div class="stampList">'+stamps.map(({k},n)=>`<button data-index="${n}" style="--ink:${shapes[k][2]}">${sketch(k)}${shapes[k][0]} · ${n+1}</button>`).join('')+'</div>'
+ }
+ $('#backStreet').onclick=showStreetMap
+ for(const b of dialog.querySelectorAll('[data-paper]'))b.onclick=()=>b.dataset.paper==='home'?fit(true):zoom(b.dataset.paper==='plus'?1.4:1/1.4)
+ const xy=e=>{const r=sheet.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+ function pair(){
+  const [a,b]=pointers.values()
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+ }
+ sheet.oncontextmenu=e=>e.preventDefault()
+ sheet.onpointerdown=e=>{
+  if(e.button!==0)return
+  e.preventDefault();clearTimeout(hold)
+  const p=xy(e)
+  sheet.setPointerCapture(e.pointerId);pointers.set(e.pointerId,p)
+  const old=e.target.closest('.stamp')
+  dismiss()
+  if(pointers.size>1){gesture={pair:pair()};return}
+  gesture={start:p,last:p,old}
+  hold=setTimeout(()=>{gesture=null;choose(p.x,p.y,old?+old.dataset.index:-1)},520)
+ }
+ sheet.onpointermove=e=>{
+  if(!pointers.has(e.pointerId)||!gesture)return
+  const p=xy(e);pointers.set(e.pointerId,p)
+  if(pointers.size>=2){
+   const next=pair(),prev=gesture.pair
+   left+=next.x-prev.x;top+=next.y-prev.y;zoom(next.d/prev.d,next.x,next.y);gesture.pair=next
+  }else if(gesture.start){
+   if(!gesture.drag&&Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)<9)return
+   clearTimeout(hold);gesture.drag=true
+   left+=p.x-gesture.last.x;top+=p.y-gesture.last.y
+   gesture.last=p;renderSheet()
+  }
+ }
+ sheet.onpointerup=sheet.onpointercancel=sheet.onlostpointercapture=e=>{
+  if(!pointers.delete(e.pointerId))return
+  clearTimeout(hold)
+  if(gesture?.old&&!gesture.drag&&e.type==='pointerup'){
+   const n=+gesture.old.dataset.index,p=stamps[n]
+   choose(left+p.x*scale,top+p.y*scale,n)
+  }
+  gesture=pointers.size>=2?{pair:pair()}:null
+ }
+ sheet.onwheel=e=>{e.preventDefault();clearTimeout(hold);const {x,y}=xy(e);zoom(Math.exp(-e.deltaY*.0017),x,y)}
+ sheet.onkeydown=e=>{
+  if(e.key===' '||e.key==='Enter'){
+   e.preventDefault()
+   if(e.target.matches('.stamp')){
+    const n=+e.target.dataset.index,p=stamps[n]
+    choose(left+p.x*scale,top+p.y*scale,n)
+   }else choose(sheet.clientWidth/2,sheet.clientHeight/2)
+   panel.querySelector('[data-shape]')?.focus()
+  }
+ }
+ const cancel=e=>{if(!panel.hidden){e.preventDefault();dismiss()}}
+ dialog.addEventListener('cancel',cancel)
+ const observer=new ResizeObserver(()=>{clearTimeout(hold);fit()})
+ observer.observe(sheet)
+ releaseBoard=()=>{
+  clearTimeout(hold);clearTimeout(notice);observer.disconnect()
+  dialog.removeEventListener('cancel',cancel)
+  releaseBoard=()=>{}
+ }
+ drawStamps();fit()
+ hint('اضغط مطوّل على الرسم واختار علامة')
+}
 
 render(0)
 intro()
