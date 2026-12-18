@@ -6,6 +6,7 @@
 <style>html{background:#08090d}body.preparing #layout{visibility:hidden}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101218">
+<link rel="icon" href="data:,">
 <title>منظومة الحركات | قيادة فرقة الرد السريع</title>
 <meta name="description" content="نسخة تجريبية من غرفة الحركات. شوف شلون تتنقّل بين الخرائط والمواقف من موبايلك أو حاسبتك.">
 <link rel="canonical" href="https://basmali12.github.io/erd-ui-preview/">
@@ -22,6 +23,41 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="شعار قيادة فرقة الرد السريع">
 <link rel="stylesheet" href="./style-4cd7caba29.css">
+<style>dialog.streetDialog{width:min(96vw,1510px);height:93vh;height:93dvh;max-width:none;max-height:none;overflow:hidden}
+.streetDialog[open]{display:flex;flex-direction:column}
+.streetDialog .boxtop{padding:11px 20px}
+.streetDialog h2{display:flex;align-items:center;gap:11px}
+.streetDialog h2:before{content:'';width:4px;height:21px;background:#e32f3c;border-radius:3px}
+.streetDialog #boxBody{display:flex;flex:1;min-height:0;flex-direction:column}
+.streetArea{position:relative;flex:1;overflow:hidden;background:#162338;isolation:isolate;--panel:#121924f5;--border:#ffffff28;--fg:#f6f8ff;--active:#394965}
+.streetArea.day{background:#e5e8ed;--panel:#fffffff7;--fg:#132139;--border:#1b2e4a22;--active:#dce8f9}
+#streets{position:absolute;inset:0}
+.modeSwitch,.streetZoom,#mapNotice{position:absolute;display:flex;gap:3px;background:var(--panel);color:var(--fg);border:1px solid var(--border);border-radius:15px;padding:4px;box-shadow:0 3px 14px #080f242a}
+.modeSwitch{right:17px;top:17px}
+.modeSwitch button{padding:0 14px;height:42px;border-radius:11px;font-size:15px;gap:7px}
+.modeSwitch .ico{width:18px}
+.modeSwitch button[aria-pressed=true],.streetZoom button:hover{background:var(--active)}
+.streetZoom{bottom:16px;left:16px;flex-direction:column}
+.streetZoom button{width:43px;height:43px;border-radius:11px}
+.streetZoom button:last-child{border-top:1px solid var(--border);border-radius:0 0 11px 11px}
+#mapNotice{top:50%;left:50%;transform:translate(-50%,-50%);align-items:center;justify-content:center;gap:11px;font-size:15px;text-align:center;width:max-content;max-width:80%;padding:12px 18px}
+#mapNotice.failed{flex-direction:column}
+#mapNotice button{background:var(--active);border-radius:10px;padding:9px 17px}
+.spinner{width:19px;height:19px;border-radius:50%;border:2px solid var(--border);border-top-color:currentColor;animation:spin .9s linear infinite}
+.streetFoot{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;font:12px/1.4 Arial,sans-serif;color:var(--muted);padding:8px 18px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.streetFoot a{color:var(--text);text-decoration:underline;text-underline-offset:2px}
+.streetFoot span{color:var(--hint);font:500 13px Plex}
+@media(max-width:750px),(max-height:520px){
+ dialog.streetDialog{width:100%;height:100vh;height:100dvh;border:0;border-radius:0}
+ .streetDialog .boxtop{padding:calc(8px + env(safe-area-inset-top)) 14px 8px}
+ .streetDialog h2{font-size:18px}
+ .modeSwitch{right:11px;top:12px}
+ .modeSwitch button{font-size:14px;padding-inline:11px;height:38px}
+ .streetZoom{left:10px;bottom:10px}
+ .streetFoot{justify-content:center;padding:9px 4px calc(9px + env(safe-area-inset-bottom));font-size:11px}
+ .streetFoot span{display:none}
+}
+</style>
 </head>
 <body class="preparing">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-monitor-dot" viewBox="0 0 24 24">
@@ -224,6 +260,22 @@
 </symbol><symbol id="i-chevrons-left" viewBox="0 0 24 24">
   <path d="m11 17-5-5 5-5" />
   <path d="m18 17-5-5 5-5" />
+</symbol><symbol id="i-plus" viewBox="0 0 24 24">
+  <path d="M5 12h14" />
+  <path d="M12 5v14" />
+</symbol><symbol id="i-minus" viewBox="0 0 24 24">
+  <path d="M5 12h14" />
+</symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24">
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+</symbol><symbol id="i-wifi-off" viewBox="0 0 24 24">
+  <path d="M12 20h.01" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+  <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+  <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+  <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
+  <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
+  <path d="m2 2 20 20" />
 </symbol></svg>
 <div id="layout">
 <header>
@@ -335,6 +387,8 @@ function showBox(title,body){
  if(!dialog.open)dialog.showModal()
 }
 function showMap(i){
+ if(i===0)return showStreetMap()
+ closeStreetMap()
  dialog.className='mapbox'
  showBox(maps[i][0],art(i)+'<div class="mapfoot"><span>'+ico('info')+'هاي خريطة وهمية للتجربة</span><div>'+maps.map(([name],n)=>`<button aria-label="${name}" aria-pressed="${n===i}" class="${mapColors[n]}" data-act="map" data-id="${n}"></button>`).join('')+'</div></div>')
 }
@@ -386,7 +440,7 @@ document.addEventListener('click',async e=>{
   case 'map':case 'group':{
     const open=dialog.open
     if(btn.dataset.act==='map')showMap(i);else showGroup(i)
-    if(open)dialog.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+    if(open)dialog.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
     break
   }
   case 'close':dialog.close();break
@@ -406,6 +460,183 @@ document.addEventListener('click',async e=>{
  }
 })
 document.querySelectorAll('button[aria-label]').forEach(b=>b.title=b.ariaLabel)
+const libraryRoot=location.protocol==='file:'?'https://cdn.jsdelivr.net/npm/maplibre-gl@6.22.0/dist/':'./maplibre-6.22.0/'
+let streetSession
+const regionBounds=[[38.75,29],[48.8,37.45]]
+const smallMotion=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
+function closeStreetMap(){
+ const active=streetSession
+ if(!active)return
+ streetSession=null
+ clearTimeout(active.timer)
+ active.controller.abort()
+ active.map?.remove()
+}
+dialog.addEventListener('close',()=>{if(!dialog.open)closeStreetMap()})
+function streetStylesheet(){
+ if($('#street-css')?.sheet)return Promise.resolve()
+ return new Promise((resolve,reject)=>{
+  const link=$('#street-css')||document.createElement('link')
+  link.addEventListener('load',resolve,{once:true})
+  link.addEventListener('error',()=>{link.remove();reject(new Error('css'))},{once:true})
+  if(!link.isConnected){
+   link.rel='stylesheet';link.id='street-css'
+   link.href=libraryRoot+'maplibre-gl.css'
+   document.head.append(link)
+  }
+ })
+}
+async function streetStyle(night,signal){
+ const response=await fetch('https://tiles.openfreemap.org/styles/'+(night?'dark':'liberty'),{signal})
+ if(!response.ok)throw new Error('style')
+ const style=await response.json()
+ const navy={
+  background:'#172338',water:'#0a4265',waterway:'#246084',landuse_residential:'#222f46',
+  landcover_wood:'#203c3d',landuse_park:'#203c3d',building:'#2c3b52',
+  highway_minor:'#435572',highway_major_inner:'#45658a',highway_major_casing:'#263750',
+  highway_major_subtle:'#354e6a',highway_motorway_casing:'#283953',highway_motorway_inner:'#829abd',
+  highway_motorway_subtle:'#57769a',boundary_state:'#61708c'
+ }
+ for(const layer of style.layers){
+  const {id,type,layout}=layer
+  const paint=layer.paint??={}
+  if(night&&navy[id])paint[type+'-color']=navy[id]
+  if(night&&id.startsWith('boundary_country'))paint['line-color']='#c09477'
+  if(type!=='symbol'||!JSON.stringify(layout?.['text-field']||'').includes('name'))continue
+  layout['text-field']=['coalesce',['get','name:ar'],['get','name_ar'],['get','name'],['get','name:latin']]
+  const place=layer['source-layer']==='place'
+  if(place){
+   layout['text-font']=['Noto Sans Bold']
+   if(typeof layout['text-size']==='number')layout['text-size']=Math.max(13,layout['text-size'])
+   if(night&&layout['icon-image'])delete layout['icon-image']
+   if(id==='place_state'){
+    layer.minzoom=6
+    layout['text-size']=12
+   }
+   if(id.startsWith('place_country_')){
+    layout['text-size']=['interpolate',['linear'],['zoom'],1,11,5,18,8,22]
+    layout['text-offset']=['case',['==',['get','iso_a2'],'IQ'],['literal',[0,1.55]],['literal',[0,0]]]
+   }
+   if(id==='place_city_large')layout['text-size']=16
+  }
+  if(night){
+   paint['text-color']=id.startsWith('place_country_')?'#edc382':id==='place_state'?'#acbed3':place?'#f4f6fc':'#b7cfeb'
+   paint['text-halo-color']='#111d31'
+   paint['text-halo-width']=1.4
+  }
+ }
+ return style
+}
+function streetNotice(session,message,failed=false){
+ if(session!==streetSession)return
+ const notice=$('#mapNotice')
+ notice.hidden=!message
+ notice.classList.toggle('failed',failed)
+ notice.innerHTML=message?(failed?ico('wifi-off'):'<span class="spinner"></span>')+
+  '<span>'+message+'</span>'+(failed?'<button data-street="retry">جرّب مرّة ثانية</button>':''):''
+}
+function watchStreet(session){
+ clearTimeout(session.timer)
+ session.timer=setTimeout(()=>streetNotice(session,'تأخّر تحميل الخريطة. تأكّد من النت.',true),20000)
+}
+function showStreetMap(){
+ closeStreetMap()
+ dialog.className='streetDialog'
+ showBox(maps[0][0],`
+ <div class="streetArea">
+   <div id="streets" dir="ltr"></div>
+   <div class="modeSwitch" role="group" aria-label="لون الخريطة">
+    <button data-street="night">${ico('moon')}ليلي</button>
+    <button data-street="day">${ico('sun')}نهاري</button>
+   </div>
+   <div class="streetZoom">
+    <button aria-label="قرّب الخريطة" title="قرّب الخريطة" data-street="in">${ico('plus')}</button>
+    <button aria-label="بعّد الخريطة" title="بعّد الخريطة" data-street="out">${ico('minus')}</button>
+    <button aria-label="رجّع خريطة العراق" title="رجّع خريطة العراق" data-street="reset">${ico('rotate-ccw')}</button>
+   </div>
+   <div role="status" id="mapNotice" hidden></div>
+ </div>
+ <div class="streetFoot"><span>نسخة تجريبية</span>
+ <div dir="ltr"><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></div>
+ </div>`)
+ const night=!document.body.classList.contains('light')
+ startStreet(night)
+}
+function markStreetMode(night){
+ for(const item of dialog.querySelectorAll('.modeSwitch button')){
+  item.setAttribute('aria-pressed',String(night===(item.dataset.street==='night')))
+ }
+ $('.streetArea').classList.toggle('day',!night)
+}
+async function startStreet(night){
+ closeStreetMap()
+ $('#streets').replaceChildren()
+ const session=streetSession={night,map:null,controller:new AbortController(),timer:null}
+ markStreetMode(night)
+ if(navigator.onLine===false)return streetNotice(session,'ماكو اتصال بالنت هسّه.',true)
+ streetNotice(session,'دا نحمّل الخريطة…')
+ watchStreet(session)
+ try{
+  const [lib,style]=await Promise.all([import(libraryRoot+'maplibre-gl.mjs'),streetStyle(night,session.controller.signal),streetStylesheet()])
+  if(session!==streetSession)return
+  if(location.protocol==='file:')lib.setWorkerUrl(libraryRoot+'maplibre-gl-worker.mjs')
+  const map=session.map=new lib.Map({
+    container:'streets',style,bounds:regionBounds,fitBoundsOptions:{padding:36},
+    minZoom:1,maxZoom:18,dragRotate:false,touchPitch:false,pitchWithRotate:false,
+    attributionControl:false,renderWorldCopies:false,
+    locale:{'Map.Title':'خريطة الشوارع','Map.Description':'اسحب الخريطة أو قرّب وبعّد بإصبعين'}
+  })
+  map.touchZoomRotate.disableRotation()
+  map.on('idle',()=>{
+   if(session!==streetSession||!map.isStyleLoaded()||!map.queryRenderedFeatures().some(feature=>feature.source==='openmaptiles'))return
+   clearTimeout(session.timer)
+   streetNotice(session,'')
+  })
+  map.on('error',e=>{
+   if(session!==streetSession)return
+   if(!navigator.onLine||e.sourceId==='openmaptiles'){
+    streetNotice(session,'ما اكتمل تحميل الخريطة. تأكّد من النت.',true)
+   }
+  })
+ }catch(e){
+  if(session!==streetSession)return
+  clearTimeout(session.timer)
+  streetNotice(session,/webgl/i.test(e.message)?'هالمتصفّح ما يدعم عرض الخريطة.':'ما حمّلت الخريطة. تأكّد من النت.',true)
+ }
+}
+async function switchStreet(session,night){
+ if(session.night===night)return
+ if(!session.map)return startStreet(night)
+ session.night=night
+ markStreetMode(night)
+ streetNotice(session,'دا نبدّل لون الخريطة…')
+ watchStreet(session)
+ try{
+  const style=await streetStyle(night,session.controller.signal)
+  if(streetSession!==session||session.night!==night)return
+  session.map.setStyle(style,{diff:false})
+ }catch{
+  if(streetSession!==session||session.night!==night)return
+  clearTimeout(session.timer)
+  session.night=!night
+  markStreetMode(!night)
+  streetNotice(session,'ما گدرنا نبدّل لون الخريطة.',true)
+ }
+}
+dialog.addEventListener('click',e=>{
+ const act=e.target.closest('button')?.dataset.street
+ const session=streetSession
+ if(!act||!session)return
+ if(act==='retry')return startStreet(session.night)
+ if(act==='night'||act==='day')return switchStreet(session,act==='night')
+ const map=session.map
+ if(!map)return
+ const duration=smallMotion()?0:340
+ if(act==='in')map.zoomIn({duration})
+ if(act==='out')map.zoomOut({duration})
+ if(act==='reset')map.fitBounds(regionBounds,{padding:36,duration,bearing:0,pitch:0})
+})
+
 render(0)
 intro()
 </script>
