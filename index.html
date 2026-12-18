@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="شعار قيادة فرقة الرد السريع">
 <link rel="stylesheet" href="./style-4cd7caba29.css">
-<link rel="stylesheet" href="./map-ui.css?v=151d0c0b84">
+<link rel="stylesheet" href="./map-ui.css?v=d57229d489">
 </head>
 <body class="preparing">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-monitor-dot" viewBox="0 0 24 24">
@@ -248,6 +248,10 @@
   <path d="m17.5 10.5 3.148 3.148a1.205 1.205 0 0 1 0 1.704l-2.296 2.296a1.205 1.205 0 0 1-1.704 0L13.5 14.5" />
   <path d="M9 21a6 6 0 0 0-6-6" />
   <path d="M9.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l4.296-4.296a1.205 1.205 0 0 0 0-1.704l-2.296-2.296a1.205 1.205 0 0 0-1.704 0z" />
+</symbol><symbol id="i-external-link" viewBox="0 0 24 24">
+  <path d="M15 3h6v6" />
+  <path d="M10 14 21 3" />
+  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
 </symbol></svg>
 <div id="layout">
 <header>
@@ -437,6 +441,7 @@ let streetSession
 const regionBounds=[[38.75,29],[48.8,37.45]]
 const smallMotion=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
 function closeStreetMap(){
+ closeProviderDemo()
  const active=streetSession
  if(!active)return
  streetSession=null
@@ -518,6 +523,7 @@ function showStreetMap(){
  showBox(maps[0][0],`
  <div class="streetArea">
    <div id="streets" dir="ltr"></div>
+   ${providerPreviewLink()}
    <button id="tryBoard" class="boardLink">${ico('map-pin')}جرّب العلامات</button>
    <button id="aerialDemo" class="aerialLink" aria-label="القمر الصناعي، محاكاة">${ico('satellite')}<span>القمر الصناعي<small>محاكاة</small></span></button>
    <div class="modeSwitch" role="group" aria-label="لون الخريطة">
@@ -537,6 +543,8 @@ function showStreetMap(){
  const night=!document.body.classList.contains('light')
  $('#tryBoard').onclick=()=>showBoard(false)
  $('#aerialDemo').onclick=()=>showBoard(true)
+ const demoButton=$('button#providerPreview')
+ if(demoButton)demoButton.onclick=openProviderDemo
  startStreet(night)
 }
 function markStreetMode(night){
@@ -858,6 +866,115 @@ function showBoard(openAerial=false){
  drawStamps();fit()
  setAerial(openAerial)
  if(!openAerial)hint('اضغط مطوّل على الرسم واختار علامة')
+}
+
+const providerExample='https://docs.mapbox.com/playground/standard-style/'
+const providerTest=location.protocol==='file:'||new URLSearchParams(location.search).get('mapbox')==='preview'
+let closeProviderDemo=()=>{},providerReady
+function providerPreviewLink(){
+ if(providerTest)return '<button id="providerPreview">'+ico('globe')+'معاينة <bdi>Mapbox</bdi></button>'
+ return '<a id="providerPreview" target="_blank" rel="noopener noreferrer" title="شوف النموذج بموقع Mapbox" href="'+providerExample+'">'+ico('external-link')+'معاينة <bdi>Mapbox</bdi></a>'
+}
+function providerLibrary(){
+ if(providerReady)return providerReady
+ providerReady=new Promise((resolve,reject)=>{
+  const css=document.createElement('link'),js=document.createElement('script')
+  const cdn='https://api.mapbox.com/mapbox-gl-js/v3.37.0/mapbox-gl'
+  css.rel='stylesheet';css.href=cdn+'.css'
+  js.src=cdn+'.js';js.async=true
+  let pending=2
+  const complete=()=>{if(--pending===0)resolve(window.mapboxgl)}
+  const fail=()=>{css.remove();js.remove();providerReady=null;reject(new Error('sdk'))}
+  css.onload=js.onload=complete
+  css.onerror=js.onerror=fail
+  document.head.append(css,js)
+ })
+ return providerReady
+}
+function openProviderDemo(){
+ const parent=$('.streetArea')
+ const panel=document.createElement('div')
+ panel.className='providerDemo'
+ const title=$('#boxTitle'),label=title.textContent
+ title.textContent='معاينة Mapbox'
+ const foot=$('.streetFoot')
+ parent.inert=true;foot.hidden=true
+ $('#boxBody').append(panel)
+ let closed=false,map=null,job=0,timer
+ function reset(){
+  job++;clearTimeout(timer)
+  if(map){map.remove();map=null}
+ }
+ closeProviderDemo=()=>{
+  closed=true;reset();panel.remove()
+  parent.inert=false;foot.hidden=false
+  if(title.textContent==='معاينة Mapbox')title.textContent=label
+  closeProviderDemo=()=>{}
+ }
+ function back(){
+  closeProviderDemo()
+  streetSession?.map?.resize()
+  $('#providerPreview')?.focus({preventScroll:true})
+ }
+ function form(message=''){
+  reset()
+  panel.innerHTML=`<div class="providerPanel">
+   <div class="providerBadge">${ico('globe')}</div>
+   <h3>جرّب خريطة الشوارع</h3>
+   <p>استخدم المفتاح العام مال <bdi>Mapbox</bdi> لهالمعاينة بس. ما نخزّنه، والتحميل ينحسب على حسابك.</p>
+   <label for="demoPk">المفتاح العام</label>
+   <input id="demoPk" dir="ltr" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024" placeholder="pk.…">
+   <div role="alert" id="providerMessage">${message}</div>
+   <button class="primary" id="loadProvider">افتح المعاينة</button>
+   <a target="_blank" rel="noopener noreferrer" href="${providerExample}">شوف نموذج Mapbox بدون مفتاح ${ico('external-link')}</a>
+   <button class="providerBack">${ico('arrow-right')}ارجع للخريطة المجانية</button>
+  </div>`
+  const field=$('#demoPk')
+  function start(){
+   const publicKey=field.value.trim()
+   field.value=''
+   if(!/^pk\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(publicKey)){
+    $('#providerMessage').textContent='استخدم المفتاح العام اللي يبدي بـ pk. فقط.'
+    field.focus();return
+   }
+   load(publicKey)
+  }
+  $('#loadProvider').onclick=start
+  field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();start()}}
+  panel.querySelector('.providerBack').onclick=back
+ }
+ async function load(publicKey){
+  const current=++job
+  panel.innerHTML=`<div id="providerStreet" dir="ltr"></div>
+  <div class="providerWaiting" role="status"><span class="spinner"></span>دا نحمّل المعاينة…</div>
+  <button class="providerBack">${ico('arrow-right')}ارجع للخريطة المجانية</button>`
+  const waiting=panel.querySelector('.providerWaiting')
+  panel.querySelector('.providerBack').onclick=back
+  const fail=msg=>{if(!closed&&current===job)form(msg)}
+  timer=setTimeout(()=>fail('تأخرت الخريطة. تأكّد من النت ومن صلاحية المفتاح.'),25000)
+  try{
+   const sdk=await providerLibrary()
+   if(closed||current!==job)return
+   if(!sdk.supported())return fail('متصفّحك ما يدعم عرض هالخريطة.')
+   map=new sdk.Map({
+    container:panel.querySelector('#providerStreet'),accessToken:publicKey,
+    style:'mapbox://styles/mapbox/standard',language:'ar',
+    config:{basemap:{lightPreset:document.body.classList.contains('light')?'day':'night',show3dObjects:false}},
+    center:[12,35],zoom:1.5,maxZoom:8,projection:'mercator',
+    pitchWithRotate:false,dragRotate:false,attributionControl:true
+   })
+   map.on('error',e=>{
+    if([401,403].includes(e.error?.status))fail('ما قبل Mapbox المفتاح. تأكّد من صلاحيته ومن الرابط المسموح.')
+    else if(e.error?.status===429)fail('وصلت لحد الاستخدام. جرّب بوقت ثاني.')
+   })
+   map.once('load',()=>{
+    if(closed||current!==job)return
+    clearTimeout(timer);waiting.remove()
+    map.addControl(new sdk.NavigationControl({showCompass:false}),'bottom-left')
+   })
+  }catch{fail('تعذّر فتح Mapbox. تأكّد من النت وجرّب مرّة ثانية.')}
+ }
+ form()
 }
 
 render(0)
