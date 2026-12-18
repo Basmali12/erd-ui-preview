@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="شعار قيادة فرقة الرد السريع">
 <link rel="stylesheet" href="./style-4cd7caba29.css">
-<link rel="stylesheet" href="./map-ui.css?v=7">
+<link rel="stylesheet" href="./map-ui.css?v=9">
 </head>
 <body class="preparing">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-monitor-dot" viewBox="0 0 24 24">
@@ -296,6 +296,7 @@
   </div>
   <button data-act="skip">ادخل للنظام <i data-icon="chevrons-left"></i></button>
 </div>
+<script src="./ammo-ui.js?v=2"></script>
 <script>'use strict'
 const $=s=>document.querySelector(s)
 const ico=n=>'<svg class="ico" aria-hidden="true"><use href="#i-'+n+'"/></svg>'
@@ -371,9 +372,16 @@ function showMap(i){
  showBox(maps[i][0],art(i)+'<div class="mapfoot"><span>'+ico('info')+'هاي خريطة وهمية للتجربة</span><div>'+maps.map(([name],n)=>`<button aria-label="${name}" aria-pressed="${n===i}" class="${mapColors[n]}" data-act="map" data-id="${n}"></button>`).join('')+'</div></div>')
 }
 function showGroup(i){
+ closeStreetMap()
+ window.destroyAmmoBoard?.()
+ if(i===1&&window.mountAmmoBoard){
+  dialog.className='report gold ammoDialog'
+  showBox('موقف الأعتدة — لواء الرد السريع الخامس','<div id="ammoMount"></div>')
+  window.mountAmmoBoard($('#ammoMount'),dialog)
+  return
+ }
  dialog.className='report '+colors[i]
- const tabs=groups.map(([name,icon],n)=>`<button class="${colors[n]}" data-act="group" data-id="${n}" aria-pressed="${n===i}">${ico(icon)}${name}</button>`).join('')
- showBox('المواقف','<div class="tabs">'+tabs+'</div><div class="sample"><span class="tile">'+ico(groups[i][1])+'</span><h3>موقف '+groups[i][0]+'</h3><p>لحد هسّه ماكو سجلات بهالقسم.</p></div>')
+ showBox('موقف '+groups[i][0],'<div class="sample"><span class="tile">'+ico(groups[i][1])+'</span><h3>موقف '+groups[i][0]+'</h3><p>لحد هسّه ماكو سجلات بهالقسم.</p></div>')
 }
 function finishIntro(){
  if($('#intro').hidden)return
@@ -458,7 +466,7 @@ function closeStreetMap(keepUI=false){
   streetStampsUI.detachMap()
  }
 }
-dialog.addEventListener('close',()=>{if(!dialog.open)closeStreetMap()})
+dialog.addEventListener('close',()=>{if(!dialog.open){closeStreetMap();window.destroyAmmoBoard?.()}})
 function streetStylesheet(){
  if($('#street-css')?.sheet)return Promise.resolve()
  return new Promise((resolve,reject)=>{
