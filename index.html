@@ -23,7 +23,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="شعار قيادة فرقة الرد السريع">
 <link rel="stylesheet" href="./style-4cd7caba29.css">
-<link rel="stylesheet" href="./map-ui.css?v=23935caefa">
+<link rel="stylesheet" href="./map-ui.css?v=151d0c0b84">
 </head>
 <body class="preparing">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-monitor-dot" viewBox="0 0 24 24">
@@ -242,6 +242,12 @@
   <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
   <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
   <path d="m2 2 20 20" />
+</symbol><symbol id="i-satellite" viewBox="0 0 24 24">
+  <path d="m13.5 6.5-3.148-3.148a1.205 1.205 0 0 0-1.704 0L6.352 5.648a1.205 1.205 0 0 0 0 1.704L9.5 10.5" />
+  <path d="M16.5 7.5 19 5" />
+  <path d="m17.5 10.5 3.148 3.148a1.205 1.205 0 0 1 0 1.704l-2.296 2.296a1.205 1.205 0 0 1-1.704 0L13.5 14.5" />
+  <path d="M9 21a6 6 0 0 0-6-6" />
+  <path d="M9.352 10.648a1.205 1.205 0 0 0 0 1.704l2.296 2.296a1.205 1.205 0 0 0 1.704 0l4.296-4.296a1.205 1.205 0 0 0 0-1.704l-2.296-2.296a1.205 1.205 0 0 0-1.704 0z" />
 </symbol></svg>
 <div id="layout">
 <header>
@@ -513,6 +519,7 @@ function showStreetMap(){
  <div class="streetArea">
    <div id="streets" dir="ltr"></div>
    <button id="tryBoard" class="boardLink">${ico('map-pin')}جرّب العلامات</button>
+   <button id="aerialDemo" class="aerialLink" aria-label="القمر الصناعي، محاكاة">${ico('satellite')}<span>القمر الصناعي<small>محاكاة</small></span></button>
    <div class="modeSwitch" role="group" aria-label="لون الخريطة">
     <button data-street="night">${ico('moon')}ليلي</button>
     <button data-street="day">${ico('sun')}نهاري</button>
@@ -528,7 +535,8 @@ function showStreetMap(){
  <div dir="ltr"><a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></div>
  </div>`)
  const night=!document.body.classList.contains('light')
- $('#tryBoard').onclick=showBoard
+ $('#tryBoard').onclick=()=>showBoard(false)
+ $('#aerialDemo').onclick=()=>showBoard(true)
  startStreet(night)
 }
 function markStreetMode(night){
@@ -621,7 +629,8 @@ function sketch(k){
 }
 let releaseBoard=()=>{}
 dialog.addEventListener('close',()=>{if(!dialog.open)releaseBoard()})
-function showBoard(){
+const sampleImage='./fictional-neighborhood.png'
+function showBoard(openAerial=false){
  closeStreetMap()
  releaseBoard()
  dialog.className='streetDialog sheetDialog'
@@ -631,6 +640,7 @@ function showBoard(){
     <div class="paper"></div><div class="stamps"></div><div class="selection" hidden></div>
    </div>
    <button class="boardLink" id="backStreet">${ico('map')}خريطة الشوارع</button>
+   <button class="aerialLink" id="toggleAerial"></button>
    <button class="stampCount" id="allStamps">${ico('map-pin')}علاماتي <b></b></button>
    <div class="streetZoom">
     <button data-paper="plus" aria-label="قرّب الرسم">${ico('plus')}</button>
@@ -645,6 +655,42 @@ function showBoard(){
  const storage='erd.illustration.v1'
  let stamps=[],picked=null,active=-1,hold,notice,gesture,scale=1,left=0,top=0,min=1,max=3
  const pointers=new Map()
+ const aerialButton=$('#toggleAerial')
+ const aerialPhoto=new Image()
+ aerialPhoto.className='townImage'
+ aerialPhoto.alt='رسم جوي لحيّ سكني خيالي'
+ aerialPhoto.draggable=false
+ let aerial=false
+ function setAerial(enabled){
+  aerial=enabled
+  aerialButton.innerHTML=enabled?ico('layers')+'الرسم':ico('satellite')+'<span>القمر الصناعي<small>محاكاة</small></span>'
+  aerialButton.setAttribute('aria-label',enabled?'ارجع للرسم':'القمر الصناعي، محاكاة')
+  $('#boxTitle').textContent=enabled?'القمر الصناعي · محاكاة':'تجربة العلامات'
+  $('.sheetFoot').textContent=enabled?'حيّ خيالي للتجربة · العلامات تنحفظ بهالمتصفّح بس':'خريطة وهمية للتجربة · العلامات تنحفظ بهالمتصفّح بس'
+  paper.classList.toggle('aerial',enabled)
+  if(enabled&&!aerialPhoto.getAttribute('src')){
+   paper.append(aerialPhoto)
+   aerialPhoto.src=sampleImage
+  }
+  const waiting=enabled&&!aerialPhoto.naturalWidth
+  aerialButton.setAttribute('aria-busy',String(waiting))
+  if(waiting){
+   clearTimeout(notice)
+   tip.textContent='دا نحمّل صورة الحيّ الخيالي…';tip.hidden=false
+  }else tip.hidden=true
+ }
+ aerialPhoto.onload=()=>{
+  if(!aerial)return
+  aerialButton.setAttribute('aria-busy','false')
+  if(panel.hidden)hint('اضغط مطوّل على الصورة واختار علامة')
+ }
+ aerialPhoto.onerror=()=>{
+  aerialPhoto.removeAttribute('src')
+  if(!aerial)return
+  setAerial(false)
+  hint('ما تحمّلت الصورة. اضغط القمر الصناعي وجرّب مرّة ثانية.')
+ }
+ aerialButton.onclick=()=>setAerial(!aerial)
  const clamp=(v,low,high)=>Math.max(low,Math.min(high,v))
  try{
   const rows=JSON.parse(localStorage.getItem(storage)||'[]')
@@ -804,12 +850,14 @@ function showBoard(){
  const observer=new ResizeObserver(()=>{clearTimeout(hold);fit()})
  observer.observe(sheet)
  releaseBoard=()=>{
+  aerialPhoto.onload=aerialPhoto.onerror=null
   clearTimeout(hold);clearTimeout(notice);observer.disconnect()
   dialog.removeEventListener('cancel',cancel)
   releaseBoard=()=>{}
  }
  drawStamps();fit()
- hint('اضغط مطوّل على الرسم واختار علامة')
+ setAerial(openAerial)
+ if(!openAerial)hint('اضغط مطوّل على الرسم واختار علامة')
 }
 
 render(0)
