@@ -3,6 +3,7 @@
 <head>
 <meta name=robots content="noindex,nofollow,noarchive">
 <meta charset="utf-8">
+<style>html{background:#08090d}body.preparing #layout{visibility:hidden}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101218">
 <title>منظومة الحركات | قيادة فرقة الرد السريع</title>
@@ -129,22 +130,31 @@ p{color:var(--muted)}
 .bigicon .ico{width:36px;height:36px}
 .primary{border-radius:12px;background:#be1a2a;color:white;padding:13px 23px;margin-top:17px}
 .primary:hover{background:#d92132}
-#intro{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 44%,#301017,#100d13 41%,#080a0e 76%);isolation:isolate;color:#fff;animation:leave .42s 2.09s both;z-index:10;overflow:hidden}
-#intro:before{width:max(105vw,900px);height:max(110vw,100vh);opacity:.09;transform:rotate(-20deg)}
-.entrance{text-align:center}
-.seal{width:min(41vw,28vh,222px);margin:auto;position:relative;isolation:isolate;animation:seal 1.05s cubic-bezier(.22,.8,.3,1) both}
-.seal .badge{width:100%;overflow:hidden;position:relative;box-shadow:0 0 80px #cb0c2638}
-.seal .badge:after{content:'';position:absolute;inset:-10%;background:linear-gradient(105deg,transparent 32%,#fff5 49%,transparent 64%);animation:glow .94s .74s both}
-.seal:before,.seal:after{content:'';position:absolute;inset:-7%;border-radius:50%;border:1px solid #c22c39aa;z-index:-1}
-.seal:after{inset:-8%;border:none;background:conic-gradient(transparent,#fcd587,transparent 24%,transparent 50%,#fcd587,transparent 74%);mask:radial-gradient(closest-side,transparent 97%,black 98%);animation:spin 3s ease-out}
-.entrance strong{display:block;margin:clamp(22px,5vh,48px) 0 5px;font-size:clamp(24px,4.5vw,38px);animation:appear .6s .45s both}
-.subtitle{display:flex;align-items:center;justify-content:center;gap:14px;color:#edc780;font-size:19px;animation:appear .6s .64s both}
-.subtitle:before,.subtitle:after{content:'';width:38px;background:#eed19b80;height:1px}
-#intro button{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:16px;padding:12px;color:#c8c9ce;font-size:14px}
-#intro button:focus{outline:0}#intro button:focus-visible{color:white;text-decoration:underline}
-@keyframes seal{from{opacity:0;transform:scale(.68)}to{opacity:1;transform:scale(1)}}
+#intro{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#290e16 0%,#120e15 36%,#08090d 72%);isolation:isolate;color:#fff;animation:leave .78s 3.68s ease-in-out both;z-index:10;overflow:hidden}
+#intro:before{width:max(110vw,850px);height:max(110vw,100vh);opacity:.095;transform:rotate(-22deg);mask-image:radial-gradient(ellipse at center,transparent 14%,black 55%,transparent 78%)}
+#intro:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 19%,#e09b5010 40%,transparent 53%);mask-image:linear-gradient(90deg,transparent,#000 15%,#000 85%,transparent);animation:ambience 4.1s ease both}
+.entrance{text-align:center;animation:farewell 1.24s 2.78s ease-in-out both}
+.seal{width:min(49vw,31vh,255px);margin:auto;position:relative;isolation:isolate;animation:seal 1.62s ease-in-out both}
+.seal .badge{width:100%;overflow:hidden;position:relative;box-shadow:0 0 62px #d11f3647,0 0 125px #a90e2744,0 10px 35px #000c}
+.seal .badge:after{content:'';position:absolute;inset:-10%;background:linear-gradient(110deg,transparent 36%,#fff7dc3d 49%,transparent 59%);animation:glow 1.38s 1.22s ease-in-out both}
+.seal:before,.seal:after,.halo,.halo:before,.halo:after{content:'';position:absolute;inset:-5%;border-radius:50%;border:1px solid #febf6666;z-index:-1}
+.seal:after{inset:-5.5%;border:none;background:conic-gradient(transparent 8%,#f5ad51 18%,#fff3b2 21%,transparent 28%,transparent 58%,#f7bb5e 68%,#fff3b2 71%,transparent 78%);mask:radial-gradient(closest-side,transparent 98%,black 98.8%);animation:spin 4.2s cubic-bezier(.3,.15,.45,1) both}
+.halo{inset:-9%;border-color:#f9c27322;animation:orbit 3.9s ease-out both}
+.halo:before{inset:1.6%;border:0;background:repeating-conic-gradient(#efc07888 0deg .45deg,transparent .45deg 4deg);mask:radial-gradient(closest-side,transparent 98.5%,black 99%)}
+.halo:after{inset:-5%;border:0;background:repeating-conic-gradient(#ffc671b3 0deg .55deg,transparent .55deg 45deg);mask:radial-gradient(closest-side,transparent 94%,black 95%)}
+.entrance strong{display:block;margin:clamp(35px,6.5vh,62px) 0 4px;font-size:clamp(24px,4.5vw,39px);font-weight:700;text-shadow:0 4px 20px #0009;animation:appear 1.02s .75s both}
+.subtitle{display:flex;align-items:center;justify-content:center;gap:14px;color:#f0c779;font-size:clamp(17px,2.3vw,21px);animation:appear .97s 1.04s both}
+.subtitle:before,.subtitle:after{content:'';width:55px;background:linear-gradient(90deg,transparent,#edbd77);height:1px}
+.subtitle:after{transform:rotate(180deg)}
+#intro button{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:16px;padding:12px;color:#a5a6b2;font-size:14px;animation:appear .7s .4s both}
+#intro button:focus{outline:0}#intro button:focus-visible{color:white}
+#intro button:hover{color:#ffce85}
+@keyframes seal{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+@keyframes farewell{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.035)}}
 @keyframes glow{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
-@keyframes spin{to{transform:rotate(365deg)}}
+@keyframes spin{from{transform:rotate(-90deg)}to{transform:rotate(165deg)}}
+@keyframes orbit{from{transform:rotate(30deg) scale(1.13)}to{transform:rotate(0) scale(1)}}
+@keyframes ambience{0%{opacity:0;transform:translateX(-33%)}50%{opacity:1}100%{opacity:0;transform:translateX(38%)}}
 @keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes leave{from{opacity:1}to{opacity:0}}
 @media(max-width:1220px){
@@ -264,7 +274,7 @@ p{color:var(--muted)}
 }
 </style>
 </head>
-<body>
+<body class="preparing">
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="i-monitor-dot" viewBox="0 0 24 24">
   <path d="M12 17v4" />
   <path d="M22 12.307V15a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8.693" />
@@ -500,7 +510,10 @@ p{color:var(--muted)}
 </dialog>
 <div id="intro" role="dialog" aria-modal="true" aria-label="شاشة البداية" hidden>
   <div class="entrance">
-    <div class="seal"><span class="badge"></span></div>
+    <div class="seal">
+      <span class="halo" aria-hidden="true"></span>
+      <span class="badge"></span>
+    </div>
     <strong>قيادة فرقة الرد السريع</strong>
     <div class="subtitle">منظومة الحركات</div>
   </div>
@@ -582,17 +595,22 @@ function showGroup(i){
  showBox('المواقف','<div class="tabs">'+tabs+'</div><div class="sample"><span class="tile">'+ico(groups[i][1])+'</span><h3>موقف '+groups[i][0]+'</h3><p>لا توجد سجلات في النسخة التجريبية.</p></div>')
 }
 function finishIntro(){
+ if($('#intro').hidden)return
  clearTimeout(introTimer)
  $('#intro').hidden=true
  $('#layout').inert=false
  focusBefore?.focus({preventScroll:true})
 }
+$('#intro').addEventListener('animationend',e=>{
+ if(e.target===$('#intro')&&e.animationName==='leave')finishIntro()
+})
 function intro(){
  focusBefore=document.activeElement
  $('#layout').inert=true
  $('#intro').hidden=false
+ document.body.classList.remove('preparing')
  $('#intro button').focus({preventScroll:true})
- introTimer=setTimeout(finishIntro,matchMedia('(prefers-reduced-motion: reduce)').matches?900:2500)
+ introTimer=setTimeout(finishIntro,matchMedia('(prefers-reduced-motion: reduce)').matches?1100:5000)
 }
 function setTool(el,icon,title){
  el.innerHTML=ico(icon)
